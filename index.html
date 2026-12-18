@@ -1942,8 +1942,50 @@
     body{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px));}
   }
 </style>
+<style id="hamburger-drawer-css">
+  .mtop{display:none;}
+  @media (max-width:800px){
+    .mtop{
+      display:flex !important; position:fixed; top:0; left:0; right:0; z-index:140;
+      height:calc(52px + env(safe-area-inset-top,0px)); padding:env(safe-area-inset-top,0px) 12px 0;
+      align-items:center; gap:12px;
+      background:linear-gradient(180deg, var(--side-from,#0b5aa3) 0%, var(--side-to,#084a8a) 100%);
+      color:#fff; box-shadow:0 2px 10px rgba(0,0,0,.15);
+    }
+    .mtop-title{font-weight:800; font-size:15px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .burger{display:flex !important; width:40px !important; height:40px !important; flex-shrink:0;}
+
+    /* منوی کناری به صورت کشویی (drawer) */
+    html body .side-nav{
+      position:fixed !important; top:0 !important; bottom:0 !important; right:0 !important; left:auto !important;
+      width:270px !important; max-width:84vw !important; height:auto !important; margin:0 !important;
+      border-radius:0 !important; padding:calc(16px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px)) !important;
+      flex-direction:column !important; flex-wrap:nowrap !important; overflow-y:auto; z-index:300;
+      transform:translateX(105%); transition:transform .28s ease; box-shadow:-8px 0 24px rgba(0,0,0,.25) !important;
+    }
+    html body .side-nav .nav-items{flex-direction:column !important; flex-wrap:nowrap !important; gap:6px;}
+    html body .side-nav .nav-item{width:100% !important; padding:12px 14px !important; font-size:14px !important;}
+    html body.nav-open .side-nav{transform:translateX(0);}
+
+    html body .nav-overlay{
+      display:none; position:fixed; inset:0; background:rgba(0,0,0,.42); z-index:299;
+    }
+    html body.nav-open .nav-overlay{display:block !important;}
+
+    body{padding-top:calc(52px + env(safe-area-inset-top,0px)) !important;}
+    body.nav-open{overflow:hidden;}
+  }
+</style>
 </head>
 <body>
+
+<!-- نوار بالای موبایل با دکمه همبرگری -->
+<header class="mtop" id="mTop">
+  <button type="button" class="burger" id="burgerBtn" aria-label="باز کردن منو" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+  <div class="mtop-title" id="mTopTitle">ابزار بانکی</div>
+</header>
 
 <!-- Side navigation (like Amval) -->
 <nav class="side-nav" id="sideNav">
@@ -3951,7 +3993,7 @@ function editMemo(id){const x=readStore(MEMOS_KEY).find(v=>v.id===id);if(!x)retu
 function deleteMemo(id){if(!confirm('این یادداشت حذف شود؟'))return;localStorage.setItem(MEMOS_KEY,JSON.stringify(readStore(MEMOS_KEY).filter(x=>x.id!==id)));renderMemos();}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function jalaliFileDate(){try{return new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).replace(/[^0-9]/g,'-')}catch(e){return new Date().toISOString().slice(0,10)}}
-function downloadAppBackup(){if(window.AndroidBridge&&typeof AndroidBridge.saveFile==='function'){const d={format:'BankToolsBackup',version:1,createdAt:new Date().toISOString(),items:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);d.items[k]=localStorage.getItem(k)}AndroidBridge.saveFile((location.pathname.split('/').pop()||'bank_tools').replace(/\.html?$/i,'')+'-'+jalaliFileDate()+'.json',JSON.stringify(d,null,2));return;}const data={format:'BankToolsBackup',version:1,createdAt:new Date().toISOString(),items:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);data.items[k]=localStorage.getItem(k)}const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(location.pathname.split('/').pop()||'bank_tools').replace(/\.html?$/i,'')+'-'+jalaliFileDate()+'.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
+function downloadAppBackup(){const data={format:'BankToolsBackup',version:1,createdAt:new Date().toISOString(),items:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);data.items[k]=localStorage.getItem(k)}const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(location.pathname.split('/').pop()||'bank_tools').replace(/\.html?$/i,'')+'-'+jalaliFileDate()+'.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
 function restoreAppBackup(ev){const f=ev.target.files?.[0];if(!f)return;if(!confirm('با بازیابی، اطلاعات فعلی برنامه با اطلاعات فایل پشتیبان جایگزین می‌شود. ادامه می‌دهید؟')){ev.target.value='';return;}const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.format!=='BankToolsBackup'||!d.items||typeof d.items!=='object')throw Error('invalid');localStorage.clear();Object.entries(d.items).forEach(([k,v])=>localStorage.setItem(k,String(v)));alert('بازیابی با موفقیت انجام شد. برنامه بارگذاری مجدد می‌شود.');location.reload();}catch(e){alert('فایل پشتیبان معتبر نیست یا قابل بازیابی نمی‌باشد.');}ev.target.value='';};r.readAsText(f);}
 
 /* ---------------- NAV / HAMBURGER ---------------- */
@@ -6798,6 +6840,29 @@ bindPrintButton(); // دوباره بعد از render برای اطمینان
     new MutationObserver(syncBar).observe(document.getElementById('sideNav'),{subtree:true,attributes:true,attributeFilter:['class']});
   }
   buildBar();
+})();
+</script>
+<script id="hamburger-js">
+(function(){
+  const body=document.body;
+  const btn=document.getElementById('burgerBtn');
+  const nav=document.getElementById('sideNav');
+  const ov=document.getElementById('navOverlay');
+  function setOpen(open){
+    body.classList.toggle('nav-open', open);
+    btn.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open?'true':'false');
+  }
+  btn.addEventListener('click', function(){ setOpen(!body.classList.contains('nav-open')); });
+  ov.addEventListener('click', function(){ setOpen(false); });
+  nav.addEventListener('click', function(e){ if(e.target.closest('.nav-item')) setOpen(false); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') setOpen(false); });
+
+  // عنوان بالای صفحه همیشه با عنوان بخش فعال یکی باشد
+  const t=document.getElementById('pageTitle'), mt=document.getElementById('mTopTitle');
+  function syncTitle(){ if(t && mt) mt.textContent = t.textContent.trim() || 'ابزار بانکی'; }
+  if(t) new MutationObserver(syncTitle).observe(t,{childList:true,characterData:true,subtree:true});
+  syncTitle();
 })();
 </script>
 </body>
